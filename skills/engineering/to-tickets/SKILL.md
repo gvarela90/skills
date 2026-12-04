@@ -37,6 +37,8 @@ Break the work into **tracer bullet** tickets.
 
 Give each ticket its **blocking edges**: the other tickets that must complete before it can start. A ticket with no blockers can start immediately. An edge is real only when the ticket calls or extends code the other one writes. Two tickets that change the same files have no edge: the factory holds one until the other merges. Every edge that is not real makes a chain, and in a chain one ticket that waits for the user stops all the tickets behind it.
 
+Cut for **width**: the factory builds every unblocked ticket of the epic at once. Put what several tickets share (a table, a route shell, a shared type) into one early ticket, and let the rest fan out from it side by side.
+
 **Wide refactors are the exception to vertical slicing.** A **wide refactor** is one mechanical change (rename a column, retype a shared symbol) whose **blast radius** fans across the whole codebase, so a single edit breaks thousands of call sites at once and no vertical slice can land green. Don't force it into a tracer bullet; sequence it as **expand–contract**. First expand: add the new form beside the old so nothing breaks. Then migrate the call sites over in batches sized by blast radius (per package, per directory), each batch its own ticket blocked by the expand, keeping CI green batch to batch because the old form still exists. Finally contract: delete the old form once no caller remains, in a ticket blocked by every migrate batch. When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket; green is promised only there.
 
 ### 4. Quiz the user
@@ -63,7 +65,7 @@ Publish the approved tickets to GitHub Issues with `gh issue create`, one per ti
 
 - **Body**: the `factory-ticket` template below, headings exactly as written (the `ready-check` script parses them).
 - **Labels**: `factory`, one of `risk:low|risk:medium|risk:high`, plus `surface:ui` when it changes a screen (a page, form or button counts, styled or not) and `surface:security` when it touches auth, input handling, secrets, rate limits or webhooks.
-- **Area labels** (when `factory/config.json` has entries in `areas`): one `area:<name>` per entry whose path prefixes hold a file the ticket changes. The factory runs two tickets at once only when their areas differ, or their `## Touches` paths do.
+- **Area labels** (when `factory/config.json` has entries in `areas`): one `area:<name>` per entry whose path prefixes hold a file the ticket changes. The factory holds a ticket only while a running job names or changes one of its `## Touches` files.
 - **Milestone**: the epic's milestone, named like `active_milestone` in `factory/config.json` (`Epic <epic> - <title>`); create it with `gh api` if it is missing.
 
 Done when every story of the epic has at least one published ticket and every ticket carries the factory label, a risk label, the milestone and, in a repo with `areas`, at least one area label.
@@ -99,7 +101,7 @@ M
 ## Touches
 board/src/
 src/board.ts
-(The repo paths this ticket changes, one per line; a folder ends in "/". Name the narrowest path you are sure of: the file when the ticket changes a file that exists, a folder only for new files or a change across it. The factory runs two tickets side by side only when no path of one contains a path of the other, so a whole-app folder makes every ticket wait its turn. Write the section in a repo with `areas`; leave it out when the paths are unknown.)
+(The repo paths this ticket changes, one per line; a folder ends in "/". Name the narrowest path you are sure of: the file when the ticket changes a file that exists, a folder only for new files or a change across it. The factory holds a ticket only while a running job names or changes one of these files; a folder holds nothing, and two tickets that meet in one file of a folder settle it at merge. Write the section in a repo with `areas`; leave it out when the paths are unknown.)
 
 </factory-ticket-template>
 
